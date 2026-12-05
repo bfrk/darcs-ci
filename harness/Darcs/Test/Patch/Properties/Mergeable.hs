@@ -6,51 +6,36 @@ module Darcs.Test.Patch.Properties.Mergeable
     , FromPrimT
     ) where
 
+import Prelude ()
 import Darcs.Prelude
 
 import Data.Maybe ( catMaybes )
 import Safe ( tailErr )
 
+import Darcs.Test.Patch.Arbitrary.Generic ( PrimBased )
+import Darcs.Test.Patch.Arbitrary.PatchTree
+  ( Tree, flattenTree, G2(..), mapTree )
+import Darcs.Test.Patch.Merge.Checked ( CheckedMerge )
+import Darcs.Test.Patch.Types.MergeableSequence ( MergeableSequence, mergeableSequenceToRL )
+import Darcs.Test.Patch.WithState
+import Darcs.Test.Patch.RepoModel
+  ( Fail, ModelOf, RepoApply, RepoModel, RepoState
+  , eqModel, maybeFail, repoApply, showModel
+  )
+import Darcs.Test.Util.TestResult ( TestResult, failed, rejected, succeeded )
+
+import Darcs.Util.Printer ( text, redText, ($$), vsep )
+
 import Darcs.Patch.Conflict ( ConflictDetails(..), Unravelled )
 import Darcs.Patch.Merge ( CleanMerge, mergeList )
 import Darcs.Patch.Permutations ( permutationsRL, (=\~/=) )
 import Darcs.Patch.RepoPatch
-    ( ApplyState
-    , Commute
-    , Conflict(..)
-    , Eq2
-    , Merge
-    , PatchListFormat
-    , PrimOf
-    , ShowPatchBasic
-    )
 import Darcs.Patch.Show ( displayPatch )
-import Darcs.Patch.Witnesses.Eq ( isIsEq )
-import Darcs.Patch.Witnesses.Ordered ( RL(..), (:>)(..) )
-import Darcs.Patch.Witnesses.Sealed ( Sealed(..), Sealed2(..), unseal )
-import Darcs.Patch.Witnesses.Show ( Show2 )
-import Darcs.Util.Printer ( redText, text, vsep, ($$) )
 
-import Darcs.Test.Patch.Arbitrary.Generic ( PrimBased )
-import Darcs.Test.Patch.Arbitrary.PatchTree ( G2(..), Tree, flattenTree, mapTree )
-import Darcs.Test.Patch.Merge.Checked ( CheckedMerge )
-import Darcs.Test.Patch.RepoModel
-    ( Fail
-    , ModelOf
-    , RepoApply
-    , RepoModel
-    , RepoState
-    , eqModel
-    , maybeFail
-    , repoApply
-    , showModel
-    )
-import Darcs.Test.Patch.Types.MergeableSequence
-    ( MergeableSequence
-    , mergeableSequenceToRL
-    )
-import Darcs.Test.Patch.WithState
-import Darcs.Test.Util.TestResult ( TestResult, failed, rejected, succeeded )
+import Darcs.Patch.Witnesses.Eq ( isIsEq )
+import Darcs.Patch.Witnesses.Ordered ( RL(..) )
+import Darcs.Patch.Witnesses.Sealed ( Sealed(..), unseal, Sealed2(..) )
+import Darcs.Patch.Witnesses.Show ( Show2 )
 
 assertEqualFst :: (RepoModel a, Show b, Show c) => (Fail (a x), b) -> (Fail (a x), c) -> Bool
 assertEqualFst (x,bx) (y,by)
@@ -133,39 +118,32 @@ propResolutionsOrderIndependent
      , Show2 (PrimOf p)
      , Commute (PrimOf p)
      )
-  => (RL p :> RL p) wX wY
+  => RL p wX wY
   -> TestResult
-propResolutionsOrderIndependent (ctx :> ps) =
-    check [withConflictParts cs qs | cs <- css, qs <- pss]
+propResolutionsOrderIndependent ps =
+    check $ map withConflictParts pss
   where
-    withConflictParts cs qs =
-      (Sealed (cs :> qs), map conflictParts $ resolveConflicts cs qs)
+    withConflictParts qs =
+      (Sealed qs, map conflictParts $ resolveConflicts NilRL qs)
     pss = permutationsRL ps
-    css = permutationsRL ctx
     check [] = error "we should have at least one permutation!"
     check [_] = rejected
     check xs = eql xs
     eql [] = error "impossible"
     eql [_] = succeeded
-    eql ((cps1,r1):(cps2,r2):rs)
-      | listEqBy eqUnravelled r1 r2 = eql ((cps2,r2):rs)
+    eql ((ps1,r1):(ps2,r2):rs)
+      | listEqBy eqUnravelled r1 r2 = eql ((ps2,r2):rs)
       | otherwise =
           failed $ vsep
             [ redText "resolutions differ: r1="
             , text (show r1)
             , redText "r2="
             , text (show r2)
-            , unseal displayPair cps1
+            , text "for patches"
+            , unseal displayPatch ps1
             , text "versus"
-            , unseal displayPair cps2
+            , unseal displayPatch ps2
             ]
-    displayPair (as :> bs) =
-      vsep
-        [ text "for context"
-        , displayPatch as
-        , text "and patches"
-        , displayPatch bs
-        ]
 
 -- | Equality for 'Unravelled' is modulo order of patches.
 eqUnravelled :: (Commute p, Eq2 p) => Unravelled p wX -> Unravelled p wX -> Bool

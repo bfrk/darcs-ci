@@ -70,7 +70,7 @@ rmOutputFiles
 whl=$(darcs wh -l)
 echo "$whl" > whoutput2
 cat << EOF > expected2
-R ./foo -1
+R ./foo
 a ./foo/
 a ./foo/bar
 EOF

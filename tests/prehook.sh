@@ -25,3 +25,20 @@ echo Successful.
 
 cd ..
 rm -rf temp1
+
+# Check that DARCS_HOOK and DARCS_CMD are correctly set
+rm -rf R
+darcs init      --repo R
+cd R
+
+echo 'ALL  prehook  echo "HOOK: $DARCS_HOOK"' > _darcs/prefs/defaults
+touch f
+darcs record -lam 'Add f' | grep '^HOOK: prehook$'
+
+echo 'ALL  prehook  echo "CMD: $DARCS_CMD"' > _darcs/prefs/defaults
+touch g
+darcs record -lam 'Add g' | grep '^CMD: record$'
+# two-word command
+darcs show repo | grep '^CMD: show repo$'
+
+cd ..

@@ -46,7 +46,6 @@ import Darcs.UI.Commands
     , disambiguateCommands
     , extractCommands
     , getSubcommands
-    , noPrereq
     , nodefaults
     , normalCommand
     , withStdOpts
@@ -128,7 +127,7 @@ help = DarcsCommand
     , commandExtraArgs = -1
     , commandExtraArgHelp = ["[<DARCS_COMMAND> [DARCS_SUBCOMMAND]]  "]
     , commandCommand = \ x y z -> helpCmd x y z >> exitSuccess
-    , commandPrereq = noPrereq
+    , commandPrereq = \_ -> return $ Right ()
     , commandCompleteArgs = \_ _ -> return . completeArgs
     , commandArgdefaults = nodefaults
     , commandOptions = withStdOpts oid oid
@@ -232,7 +231,9 @@ environmentHelp = [
  environmentHelpSsh,
  environmentHelpScp,
  environmentHelpSshPort,
- environmentHelpTimeout]
+ environmentHelpTimeout,
+ -- Variables set by darcs
+ environmentHelpHooks]
 
 -- | This function is responsible for emitting a darcs "man-page", a
 -- reference document used widely on Unix-like systems.  Manpages are
@@ -436,9 +437,15 @@ environmentHelpPager = (["DARCS_PAGER", "PAGER"],[
 
 environmentHelpTimeout :: ([String], [String])
 environmentHelpTimeout = (["DARCS_CONNECTION_TIMEOUT"],[
- "Set the maximum time in seconds that darcs allows and connection to",
+ "Set the maximum time in seconds that darcs allows a connection to",
  "take. If the variable is not specified the default are 30 seconds.",
  "This option only works with curl."])
+
+environmentHelpHooks :: ([String], [String])
+environmentHelpHooks = (["DARCS_HOOK", "DARCS_CMD"],[
+ "Darcs sets these variables for the convenience of users' hook scripts.",
+ "DARCS_CMD contains the darcs command being executed, while the value of",
+ "DARCS_HOOK is 'prehook' or 'posthook' depending on the hook invoked."])
 
 -- | There are two environment variables that we do not document:
 -- - DARCS_USE_ISPRINT: deprecated, use DARCS_DONT_ESCAPE_ISPRINT.

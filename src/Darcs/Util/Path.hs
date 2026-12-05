@@ -496,7 +496,7 @@ forbiddenNames :: [B.ByteString]
 forbiddenNames = [BC.empty, BC.pack ".", BC.pack ".."]
 
 hasPathSeparator :: B.ByteString -> Bool
-hasPathSeparator x = any (`BC.elem` x) NativeFilePath.pathSeparators
+hasPathSeparator = BC.elem '/'
 
 eqAnycase :: Name -> Name -> Bool
 eqAnycase (Name a) (Name b) = BS.map to_lower a == BS.map to_lower b

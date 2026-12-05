@@ -19,7 +19,6 @@ import GHC.IO.Encoding ( textEncodingName )
 import System.Console.CmdArgs hiding ( args )
 import System.Console.CmdArgs.Explicit ( process )
 import System.Directory ( doesFileExist, doesPathExist, exeExtension, listDirectory )
-import System.Environment ( setEnv )
 import System.Environment.FindBin ( getProgPath )
 import System.FilePath ( isAbsolute, takeBaseName, takeDirectory, (</>) )
 import System.IO ( BufferMode(NoBuffering), hSetBuffering, localeEncoding, stdout )
@@ -233,7 +232,6 @@ main :: IO ()
 main = do hSetBuffering stdout NoBuffering
           clp  <- cmdArgs_ defaultConfigAnn
           setNumCapabilities (threads clp)
-          setEnv "DARCS_ESCAPE_8BIT" "1"
           run $
             if full clp then clp
               { formats  = "123"

@@ -26,18 +26,22 @@ jobs:
           - 9.2.8
           - 9.4.8
           - 9.6.6
-          - 9.8.4
-          - 9.10.1
+          - 9.8.2
+          - 9.10.3
+          - 9.12.4
+          - 9.14.1
         cabal:
           - '3.10'
           - '3.12'
+          - '3.14'
+          - '3.16'
         exclude:
           # building text-2.1.2 fails with obscure assembler error
           - os: windows-2022
             ghc: 8.10.7
     env:
       builddocs: ${{ matrix.ghc == '9.4.5' }}
-      runtests: ${{ matrix.ghc == '8.4.4' || matrix.ghc == '9.10.1' }}
+      runtests: ${{ matrix.ghc == '8.4.4' || matrix.ghc == '9.14.1' }}
       warnaserror: ${{ matrix.ghc == '9.8.2'}}
       tests-to-run: # e.g. -t=EXAMPLE
       testcmd: cabal run -- darcs-test -j=6 -f=123 -i=yn -c=yn --hide

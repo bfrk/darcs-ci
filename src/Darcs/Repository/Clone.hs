@@ -66,6 +66,7 @@ import Darcs.Repository.Format
     , formatHas
     )
 import Darcs.Repository.Prefs ( addRepoSource, deleteSources )
+import Darcs.Repository.Match ( getOnePatchset )
 import Darcs.Util.File
     ( copyFileOrUrl
     , Cachable(..)
@@ -119,7 +120,7 @@ import Darcs.Patch.Set
     , patchSetInventoryHashes
     , progressPatchSet
     )
-import Darcs.Patch.Match ( MatchFlag(..), patchSetMatch, matchOnePatchset )
+import Darcs.Patch.Match ( MatchFlag(..), patchSetMatch )
 import Darcs.Patch.Progress ( progressRLShowTags, progressFL )
 import Darcs.Patch.Apply ( Apply(..) )
 import Darcs.Patch.Witnesses.Sealed ( Sealed(..) )
@@ -227,7 +228,7 @@ cloneRepository repourl mysimplename v useCache cloneKind um rdarcs sse
         -- the following is necessary to be able to read _toRepo's patches
         _toRepo <- revertRepositoryChanges _toRepo
         patches <- readPatches _toRepo
-        Sealed context <- matchOnePatchset patches psm
+        Sealed context <- getOnePatchset _toRepo psm
         to_remove :\/: only_in_context <- return $ findUncommon patches context
         case only_in_context of
           NilFL -> do

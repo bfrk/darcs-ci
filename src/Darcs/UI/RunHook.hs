@@ -24,10 +24,12 @@ where
 import Darcs.Prelude
 
 import System.Directory ( withCurrentDirectory )
+import System.Environment ( setEnv )
 import System.Exit ( ExitCode(..) )
 import System.Process ( system )
 import System.IO ( hPutStrLn, stderr )
 import Control.Monad ( when )
+import Data.Char ( toLower )
 
 import Darcs.UI.Options.All ( HookConfig(..), Verbosity(..) )
 
@@ -62,7 +64,8 @@ getHook name mPostHookCmd askHook =
 runHook :: Verbosity -> String -> Maybe String -> IO ExitCode
 runHook _ _ Nothing = return ExitSuccess
 runHook verb cname (Just command) =
-    do ec <- system command
+    do setEnv "DARCS_HOOK" $ map toLower cname
+       ec <- system command
        when (verb /= Quiet) $
          if ec == ExitSuccess
          then putStrLn $ cname++" ran successfully."

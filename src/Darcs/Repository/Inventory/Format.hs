@@ -18,6 +18,7 @@ module Darcs.Repository.Inventory.Format
     , pokePristineHash
     , peekPristineHash
     , skipPristineHash
+    , pristineName
     -- properties
     , prop_inventoryParseShow
     , prop_peekPokePristineHash
@@ -84,7 +85,7 @@ pHeadInv = (,) <$> pPristineHash <*> pInv
 
 pPristineHash :: Parser PristineHash
 pPristineHash = do
-  string kwPristine
+  string pristineName
   skipSpace
   pHash
 
@@ -93,7 +94,7 @@ pInv = Inventory <$> pInvParent <*> pInvPatches
 
 pInvParent :: Parser (Maybe InventoryHash)
 pInvParent = optional $ do
-  string kwParent
+  string parentName
   skipSpace
   pHash
 
@@ -107,7 +108,7 @@ pInvEntry :: Parser InventoryEntry
 pInvEntry = do
   info <- readPatchInfo
   skipSpace
-  string kwHash
+  string hashName
   skipSpace
   hash <- pHash
   return (info, hash)
@@ -125,11 +126,11 @@ showInventoryPatches = hcat . map showInventoryEntry
 showInventoryEntry :: InventoryEntry -> Doc
 showInventoryEntry (pinf, hash) =
   showPatchInfo ForStorage pinf $$
-  packedString kwHash <+> text (encodeValidHash hash) <> packedString newline
+  packedString hashName <+> text (encodeValidHash hash) <> packedString newline
 
 showParent :: Maybe InventoryHash -> Doc
 showParent (Just hash) =
-  packedString kwParent $$ text (encodeValidHash hash) <> packedString newline
+  packedString parentName $$ text (encodeValidHash hash) <> packedString newline
 showParent Nothing = mempty
 
 -- * Accessing the pristine hash
@@ -138,7 +139,7 @@ showParent Nothing = mempty
 -- or add it if none is present.
 pokePristineHash :: PristineHash -> B.ByteString -> Doc
 pokePristineHash hash inv =
-  invisiblePS kwPristine <> text (encodeValidHash hash) $$ invisiblePS (skipPristineHash inv)
+  invisiblePS pristineName <> text (encodeValidHash hash) $$ invisiblePS (skipPristineHash inv)
 
 takeHash :: B.ByteString -> Maybe (PristineHash, B.ByteString)
 takeHash input = do
@@ -164,20 +165,20 @@ skipPristineHash ps =
 
 tryDropPristineName :: B.ByteString -> Maybe B.ByteString
 tryDropPristineName input =
-    if prefix == kwPristine then Just rest else Nothing
+    if prefix == pristineName then Just rest else Nothing
   where
-    (prefix, rest) = B.splitAt (B.length kwPristine) input
+    (prefix, rest) = B.splitAt (B.length pristineName) input
 
 -- * Key phrases
 
-kwPristine :: B.ByteString
-kwPristine = BC.pack "pristine:"
+pristineName :: B.ByteString
+pristineName = BC.pack "pristine:"
 
-kwParent :: B.ByteString
-kwParent = BC.pack "Starting with inventory:"
+parentName :: B.ByteString
+parentName = BC.pack "Starting with inventory:"
 
-kwHash :: B.ByteString
-kwHash = BC.pack "hash:"
+hashName :: B.ByteString
+hashName = BC.pack "hash:"
 
 newline :: B.ByteString
 newline = BC.pack "\n"

@@ -51,6 +51,8 @@ darcs record -am 'Move d/f to e/f.'
 darcs convert export --read-marks darcs-to-git.marks --write-marks darcs-to-git.marks > fex2
 (cd gitmirror && git fast-import --import-marks=git.marks --export-marks=git.marks < ../fex2)
 
+(cd gitmirror && git checkout -m master)
+
 # restore the git working tree by making a clone
 git clone gitmirror gitmirror-clone
 

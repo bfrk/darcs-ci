@@ -25,11 +25,10 @@ import Darcs.Util.Printer
     , formatText
     , formatWords
     , hsep
-    , prefix
+    , prefixLines
     , putDocLn
     , quoted
     , renderString
-    , text
     , vcat
     )
 import Darcs.Util.Progress ( beginTedious, endTedious, progress, tediousSize )
@@ -152,7 +151,7 @@ depsGraph (ps :<: p) =
 renderDepsGraphAsDot :: M.Map PatchInfo (S.Set PatchInfo, S.Set PatchInfo) -> Doc
 renderDepsGraphAsDot g = vcat ["digraph {", indent body, "}"]
   where
-    indent = prefix "  "
+    indent = prefixLines ("  ")
     body = vcat
       [ "graph [rankdir=LR];"
       , "node [imagescale=true];"
@@ -166,4 +165,4 @@ renderDepsGraphAsDot g = vcat ["digraph {", indent body, "}"]
           hsep [showID i, "->", "{" <> hsep (map showID (S.toList ds)) <> "}"]
     showNode i = showID i <+> "[label=" <> showLabel i <> "]"
     showID = quoted . showAsHex . sha1short . makePatchname
-    showLabel i = text $ show $ renderString $ formatText 20 [piName i]
+    showLabel i = quoted $ renderString (formatText 20 [piName i])

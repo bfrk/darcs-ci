@@ -31,6 +31,7 @@ import System.Console.GetOpt( ArgOrder( Permute, RequireOrder ),
                               OptDescr( Option ),
                               getOpt )
 import System.Exit ( ExitCode ( ExitSuccess ), exitWith )
+import System.Environment ( setEnv )
 
 import Darcs.UI.Options ( (^), odesc, oparse, parseFlags, optDescr, (?) )
 import Darcs.UI.Options.All
@@ -74,7 +75,7 @@ import Darcs.Util.AtExit ( atexit )
 import Darcs.Util.Exception ( die )
 import Darcs.Util.Global ( setDebugMode, setTimingsMode )
 import Darcs.Util.Path ( AbsolutePath, getCurrentDirectory, toPath, ioAbsoluteOrRemote, makeAbsolute )
-import Darcs.Util.Printer ( (<+>), ($+$), renderString, text, vcat )
+import Darcs.Util.Printer ( ($+$), renderString, text, vcat )
 import Darcs.Util.Printer.Color ( ePutDocLn )
 import Darcs.Util.Progress ( setProgressMode )
 
@@ -116,7 +117,7 @@ runCommand msuper cmd args = do
           possible_args <- commandCompleteArgs cmd (new_wd, old_wd) flags orig_extra
           mapM_ putStrLn $ optionList options ++ possible_args
         Just Disable ->
-          die $ "Command "++commandName cmd++" disabled with --disable option!"
+          die $ "Command '"++ superName msuper ++ commandName cmd ++"' disabled with --disable option!"
         Nothing -> case prereq_errors of
           Left complaint -> die $
             "Unable to '" ++ "darcs " ++ superName msuper ++ commandName cmd ++
@@ -127,7 +128,8 @@ runCommand msuper cmd args = do
               [] -> do
                 extra <- commandArgdefaults cmd flags old_wd orig_extra
                 case extraArgumentsError extra cmd msuper of
-                  Nothing     -> runWithHooks cmd (new_wd, old_wd) flags extra
+                  Nothing     -> do setEnv "DARCS_CMD" $ superName msuper ++ commandName cmd
+                                    runWithHooks cmd (new_wd, old_wd) flags extra
                   Just msg    -> die msg
               errors -> fail $ intercalate "\n" errors
 
@@ -231,7 +233,7 @@ runRawSupercommand super args = do
         mapM_ (putStrLn . commandName) (extractCommands $ getSubcommands super)
       Just Disable -> do
         die $ renderString $
-          "Command" <+> text (commandName super) <+> "disabled with --disable option!"
+          "Command '" <> text (commandName super) <> "' disabled with --disable option!"
       Nothing ->
         die $ renderString $
           case getopt_errs of

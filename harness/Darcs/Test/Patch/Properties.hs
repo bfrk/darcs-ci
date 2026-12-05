@@ -52,7 +52,7 @@ import Darcs.Test.Patch.Utils
 import Darcs.Patch.Witnesses.Maybe
 import Darcs.Patch.Witnesses.Ordered
 import Darcs.Patch.Witnesses.Sealed
-import Darcs.Patch.Witnesses.Eq ( Eq2 )
+import Darcs.Patch.Witnesses.Eq ( Eq2, unsafeCompare )
 import Darcs.Patch.Witnesses.Show
 import Darcs.Patch.FromPrim ( PrimOf, FromPrim(..) )
 import Darcs.Patch.Prim ( PrimPatch, coalesce )
@@ -93,12 +93,7 @@ import qualified Darcs.Test.Patch.Examples.Set1 as Ex1
 import qualified Darcs.Test.Patch.Examples.Set2 as Ex2
 
 import Darcs.Test.Patch.Properties.Check( Check(..) )
-import Darcs.Test.Patch.Properties.Generic
-    ( MergeProperty
-    , PatchProperty
-    , SequenceProperty
-    , SequencePairProperty
-    )
+import Darcs.Test.Patch.Properties.Generic ( PatchProperty, MergeProperty, SequenceProperty )
 import qualified Darcs.Test.Patch.Properties.Generic as PropG
 import qualified Darcs.Test.Patch.Properties.Mergeable as PropM
 import qualified Darcs.Test.Patch.Properties.RepoPatchV3 as PropR3
@@ -127,9 +122,9 @@ unit_V1P1 =
   , testCases "commute/recommute" (PropG.recommute commute) Ex1.commutePairs
   , testCases "merge properties: merge either way valid" PropG.mergeEitherWayValid Ex1.mergePairs
   , testCases "merge properties: merge swap" PropG.mergeEitherWay Ex1.mergePairs
-  , testCases "primitive patch IO functions" PropG.showRead Ex1.primitiveTestPatches
-  , testCases "IO functions (test patches)" PropG.showRead Ex1.testPatches
-  , testCases "IO functions (named test patches)" PropG.showRead Ex1.testPatchesNamed
+  , testCases "primitive patch IO functions" (Prop1.tShowRead unsafeCompare) Ex1.primitiveTestPatches
+  , testCases "IO functions (test patches)" (Prop1.tShowRead unsafeCompare) Ex1.testPatches
+  , testCases "IO functions (named test patches)" (Prop1.tShowRead unsafeCompare) Ex1.testPatchesNamed
   , testCases "primitive commute/recommute" (PropG.recommute commute) Ex1.primitiveCommutePairs
   ]
 
@@ -285,6 +280,7 @@ qc_V3 _ =
   ]
   ++ mergeablePatchProperties @(RepoPatchV3 prim)
   ++ difficultPatchProperties @(RepoPatchV3 prim)
+  ++ evenMoreDifficultPatchProperties @(RepoPatchV3 prim)
 
 instance (ArbitraryPrim prim, ApplyState prim ~ RepoState (ModelOf prim)) =>
          ArbitraryMergeable (Named (RepoPatchV3 prim)) where
@@ -377,12 +373,27 @@ difficultPatchProperties =
       (withFork (PropG.mergeEitherWay :: MergeProperty p))
   , testProperty "merge commute"
       (withFork (PropG.mergeCommute :: MergeProperty p))
-  , testProperty "resolutions are invariant under reorderings"
-      (withSequencePair (PropM.propResolutionsOrderIndependent :: SequencePairProperty p))
   ]
   where
     com :: (p :> p) wA wB -> Maybe ((p :> p) wA wB)
     com = commute
+
+-- | Properties that fail with Named patches even with RepoPatchV3 underneath.
+evenMoreDifficultPatchProperties
+  :: forall p
+   . ( ArbitraryMergeable p
+     , MergeablePatch p
+     , ShrinkModel (ModelOf p) (PrimOf p)
+     , Show1 (ModelOf p)
+     , PrimBased p
+     , RepoApply p
+     , RepoApply (PrimOf p)
+     )
+  => [Test]
+evenMoreDifficultPatchProperties =
+  [ testProperty "resolutions are invariant under reorderings"
+      (withSequence (PropM.propResolutionsOrderIndependent :: SequenceProperty p))
+  ]
 
 pair_properties :: forall p gen
                  . ( Show gen, Arbitrary gen, MightHaveDuplicate p

@@ -148,12 +148,8 @@ summChunkToLine machineReadable (SummChunk detail c) =
   case detail of
    SummRmDir f   -> lconf c "R" $ formatFileName FileNameFormatDisplay f <> text "/"
    SummAddDir f  -> lconf c "A" $ formatFileName FileNameFormatDisplay f <> text "/"
-   SummFile SummRm  f r a x
-     | machineReadable -> lconf c "R" $ formatFileName FileNameFormatDisplay f
-     | otherwise       -> lconf c "R" $ formatFileName FileNameFormatDisplay f <+> rm r <+> ad a <+> rp x
-   SummFile SummAdd f r a x
-     | machineReadable -> lconf c "A" $ formatFileName FileNameFormatDisplay f
-     | otherwise       -> lconf c "A" $ formatFileName FileNameFormatDisplay f <+> rm r <+> ad a <+> rp x
+   SummFile SummRm  f _ _ _ -> lconf c "R" $ formatFileName FileNameFormatDisplay f
+   SummFile SummAdd f _ _ _ -> lconf c "A" $ formatFileName FileNameFormatDisplay f
    SummFile SummMod f r a x
      | machineReadable -> lconf c "M" $ formatFileName FileNameFormatDisplay f
      | otherwise       -> lconf c "M" $ formatFileName FileNameFormatDisplay f <+> rm r <+> ad a <+> rp x

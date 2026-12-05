@@ -85,7 +85,7 @@ darcs rec -lam "$commitMsg"
 
 git init ../gitmirror
 darcs convert export > ../darcsexport
-(cd ../gitmirror && git fast-import && git checkout) < ../darcsexport
+(cd ../gitmirror && git fast-import && git checkout -m master) < ../darcsexport
 cd ..
 
 # working copies should be the same

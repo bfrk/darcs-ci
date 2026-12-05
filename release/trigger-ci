@@ -18,6 +18,6 @@ fi
 git add -A $(darcs show files --no-directories | tr -d '\r')
 git add release/distributed-context release/distributed-version
 branch=$(basename $(pwd))
-date=$(date -u --rfc-3339=seconds)
+date=$(date -u '+%Y-%m-%d %H:%M:%S+00:00')
 git commit --allow-empty -m "$branch $date"
 git push -f --set-upstream $github master

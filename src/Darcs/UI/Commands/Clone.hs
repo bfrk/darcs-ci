@@ -32,16 +32,13 @@ import System.Exit ( ExitCode(..) )
 import System.FilePath.Posix ( joinPath, splitDirectories )
 import Control.Monad ( when, unless )
 
-import Darcs.UI.Commands
-    ( DarcsCommand(..)
-    , commandAlias
-    , commandStub
-    , noPrereq
-    , nodefaults
-    , putFinished
-    , putInfo
-    , withStdOpts
-    )
+import Darcs.UI.Commands ( DarcsCommand(..), withStdOpts
+                      , nodefaults
+                      , commandStub
+                      , commandAlias
+                      , putInfo
+                      , putFinished
+                      )
 import Darcs.UI.Completion ( noArgs )
 import Darcs.UI.Flags
     ( DarcsFlag
@@ -136,7 +133,7 @@ clone = DarcsCommand
     , commandExtraArgs = -1
     , commandExtraArgHelp = ["<REPOSITORY>", "[<DIRECTORY>]"]
     , commandCommand = cloneCmd
-    , commandPrereq = noPrereq
+    , commandPrereq = \_ -> return $ Right ()
     , commandCompleteArgs = noArgs
     , commandArgdefaults = nodefaults
     , commandOptions = cloneOpts
